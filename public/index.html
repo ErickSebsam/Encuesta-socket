@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <style>
+        .emoji {
+            position: fixed;
+            bottom: 0;
+            font-size: 30px;
+            animation: subir 3s ease-out forwards;
+        }
+
+        @keyframes subir {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-100vh);
+                opacity: 0;
+            }
+        }
+    </style>.
+    <h1 id="pregunta"></h1>
+    <div id="opciones"></div>
+    <p>Usuarios conectados: <span id="usuariosConectados"></span></p>
+    <button onclick="enviarReaccion('🔥')">🔥</button>
+    <button onclick="enviarReaccion('😂')">😂</button>
+    <button onclick="enviarReaccion('😎')">😎</button>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+
+        const pregunta = document.getElementById("pregunta");
+        const opcionesDiv = document.getElementById("opciones");
+        const usuariosConectados = document.getElementById("usuariosConectados");
+
+        
+        function renderizarEncuesta(data) {
+            pregunta.textContent = data.pregunta;
+            opcionesDiv.innerHTML = "";
+
+            for (let opcion in data.opciones) {
+                const btn = document.createElement("button");
+                btn.textContent = `${opcion} (${data.opciones[opcion]})`;
+
+                btn.onclick = () => votar(opcion);
+
+                opcionesDiv.appendChild(btn);
+                opcionesDiv.appendChild(document.createElement("br"));
+            }
+        }
+
+        const socket = io(); // Una linea y ya estas conectado!
+        // Estado inicial al conectarse
+        socket.on("encuesta:estado", (data) => {
+            renderizarEncuesta(data);
+        });
+        // Resultados actualizados (cuando alguien vota)
+        socket.on("encuesta:resultado", (data) => {
+            renderizarEncuesta(data);
+        });
+        // Conteo de usuarios conectados
+        socket.on("usuarios:conteo", (cantidad) => {
+            usuariosConectados.textContent = cantidad;
+        });
+
+        // Cuando el usuario hace clic para votar
+        function votar(nombre) {
+            socket.emit("encuesta:votar", nombre);
+        }
+        // Cuando el usuario envia un emoji
+        function enviarReaccion(emoji) {
+            socket.emit("reaccion:enviar", emoji);
+        }
+        socket.on("reaccion:mostrar", (emoji) => {
+            const span = document.createElement("span");
+            span.textContent = emoji;
+            span.classList.add("emoji");
+
+            // Posición horizontal aleatoria
+            span.style.left = Math.random() * 90 + "%";
+
+            document.body.appendChild(span);
+
+            setTimeout(() => {
+                span.remove();
+            }, 3000);
+        });
+
+    </script>
+
+
+
+</body>
+
+</html>
